@@ -1,6 +1,6 @@
 ## Prelude
 These notes are intended to complement the online resources provided by Galois.
-Hopefully over time the role of this wiki will reduce to a being merely a slightly gentler introduction to the topic than that provided by the offical project online.  However, without some very useful offline inputs from the project team, and a fair bit of experimentation, it can be quite hard going to get to a working demo WebServer.
+Hopefully over time the value of this wiki will reduce to being merely a slightly gentler introduction to the topic than that provided by the offical project online.  As of today, however, without some very useful offline inputs from the project team, and a fair bit of experimentation, it would be quite hard going to get to a working demo WebServer.
 
 ### HalVM - The Label On The Tin
 HaLVM ([project home](https://galois.com/project/halvm/)) allows Haskell coders to build Xen virtual machines simply by writing basic Haskell, and provides a complete cabal build system which enables almost all of the hackage library to be imported directly.  The obvious missing elements in core HaLVM are (unsurprisingly) IO - e.g. network or file system.  And, most other OS specific services.  What it does provide is the full GHC runtime, including support for concurrency and GHCs green threads.
@@ -23,8 +23,10 @@ Second, learn enough about Xen that you can build a VM which can talk to the int
 Third, the stuff about Linux networking, and networking in general, is really quite different to Xen.  So it's a third point, really.
 
 ### Gotchas
-(dynamic list - current as of October 2014)
-**ghc/cabal** - HalVM builds a complete new instance of ghc, from a fork by galois from haskell.org's git clone. Currently it builds based on ghc 7.8.3.  However, the cabal tool used with the cross-compiler is still the one from the underlying bootstrap ghc.  The gotcha is that the latest versions of Cabal/cabal-install DO NOT WORK when used to build HaLVM libraries.  This means that you should
+_(dynamic list - current as of October 2014)_
+
+
+**ghc/cabal** - HalVM builds a complete new instance of ghc, from a fork by galois from haskell.org's git clone. Currently it builds based on ghc 7.8.3.  However, the _cabal tool_ used with the cross-compiler is still the one from the underlying, bootstrap, ghc tool-set.  The gotcha is that the latest versions of Cabal/cabal-install DO NOT WORK when used to build HaLVM libraries.  This means that you should
 1. be very sure which versions of cabal you have installed (use 1.16, not 1.18 or 1.20)
 2. be carefull NOT to update Cabal/cabal-install
 In practice, haskell platform or a direct install from haskell.org (of 7.6.3) should work.  Your distro package MAY also work, but note that e.g. Fedora 20 installs verions of alex/happy which are too old.  Either rebuild them using cabal-install, or simply ignore Fedora RPMs and use the haskell.org binaries.
@@ -53,4 +55,22 @@ The only resolution at this time appears to be to disable receieve checksums in 
 **Xen debug console**
 HaLVM and HaNS make use of both Xen console for text output and the 'Xen debug console'.  The regular console is addressed as stdout, e.g. using functions like putStrLn.  This output channel works as expected, but requires the console to be attached, e.g. 'xl create -c', and in some circumatsnce output may be missed.  It's also implied there might be some impact e.g. performance or concurrency, however I don't know if this is really true.
 The alternative uses the function 'writeDebugConsole', and some of the samples and libraries use this liberally.  The 'gotcha' is about making this work.  BTW, when it DOES work you will see the text strings written by issuing 'xl dmesg'.  There are two stages to make this work; enable the guest log level 'ALL', and run a debug version of Xen.  Here is how to do both these things:
-1. enable the 
+1. enable the guest logging.  This is a 'command line parameter' for Xen, i.e. it needs to go into the apprpriate grub file.  The line is 'guest_loglvl=all'.  On Ubuntu, edit /etc/default/grub.d/xen.cfg to include the line 'GRUB_CMDLINE_XEN_DEFAULT="guest_loglvl=all"', and run update-grub2
+2. run a debug version of Xen.  Galois/HalVM suggests using the RPM build process, however I found it easier to grab the release version tarball from the Xen project website and build it directly.  Either way, there are a ton of dependencies.  The dark secret on how to actually build the debug version is hidden (in plain view!) in the HaLVM source tree, in HaLVM/src/HALVMCore/Hypervisor/Debug.hs.  I.e., 'build with "make verbose=y world" and then install with "make verbose=y install"'  Note, you can safely install the new xen.gz binary into /boot/..., over or along side the stock xen.gz which your distro install will have done for you.  In my case, I got the latest Xen (4.4.1), as a free upgrade, when I did this.  Whether this is safe (mixing xen binary versions with older xend/xl stuff I don't know - but it worked for me.
+
+## Step-by-step instructions
+#### Summary
+1. prepare the build and VM host (Xen+ghc+ghc build tools (cabal-install, alex, happy, hscolour)
+2. build HaLVM core
+2.1 clone HalVM recursively
+2.2 top level make / make install
+2.3 verify working toolchain (build simple example app)
+3. build HaNS libraries
+3.1 git clone ...
+3.2 apply minor fixes
+3.3 cabal 'build/install' libraries
+3.4 build and test working demo app in HaLVM tree
+
+#### 1. prepare the build and VM host
+Choose your preferred method to install ghc (but not ghc 7.8.3 with cabal 1.20)
+Note: haskell.org 'requiress'
