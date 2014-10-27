@@ -2,7 +2,7 @@
 These notes are intended to complement the online resources provided by Galois.
 Hopefully over time the value of this wiki will reduce to being merely a slightly gentler introduction to the topic than that provided by the offical project online.  As of today, however, without some very useful offline inputs from the project team, and a fair bit of experimentation, it would be quite hard going to get to a working demo WebServer.
 
-### HalVM - The Label On The Tin
+### HaLVM - The Label On The Tin
 HaLVM ([project home](https://galois.com/project/halvm/)) allows Haskell coders to build Xen virtual machines simply by writing basic Haskell, and provides a complete cabal build system which enables almost all of the hackage library to be imported directly.  The obvious missing elements in core HaLVM are (unsurprisingly) IO - e.g. network or file system.  And, most other OS specific services.  What it does provide is the full GHC runtime, including support for concurrency and GHCs green threads.
 ### HaLVM + HaNS
 So, you want to talk to your HaLVM VM?
@@ -136,7 +136,8 @@ Do the build (take a stroll once the make phase has been running for a couple of
 **2.3 verify working toolchain (build simple example app)**
 
 Verify build success - first just run `halvm-ghc --version` from the target /bin directory.
-Then, add the target /bin directory to your $PATH, and try to build one of the simple samples: 
+Then, add the target /bin directory to your $PATH, and try to build one of the simple samples:
+
 `PATH=/opt/HaLVM/bin:$PATH export PATH`
 
 `cd HaLVM/examples/Core/GetIdTest/`
@@ -145,12 +146,33 @@ Then, add the target /bin directory to your $PATH, and try to build one of the s
 
 With only a little luck you should now have a very simple Xen kernel - GetIdTest.  The Makefile here also knows how to run the kernel - just do a `make run`.  If it fails on first run, give another try, especially if you see an error like 'failed to free memory for the domain' - sometimes the Xen hypervisor needs to work hard to take back some memory from the host (dom0).  Especially if it has just finished doing a big build  ;-) .
 
-**3. build HaNS libraries**
+#### 3. build HaNS libraries
 
-**3.1. git clone ...**
+**3.1. git clone**
+
+`git clone http://github.com/GaloisInc/HaNS`
+
+`git clone http://github.com/GaloisInc/network-hans`
+
+`git clone http://github.com/acw/HTTP`
+
 
 **3.2. apply minor fixes**
 
 **3.3. cabal 'build/install' libraries**
 
+`PATH=/opt/HaLVM/bin:$PATH export PATH`
+
+`halvm-cabal install cereal fingertree monadLib random mtl parsec network-uri` Or, just run the cabal configure step below, which will tell you when these libraries are needed...
+
+Now, build the libraries - the order matters, each is dependent on the previous:
+
+`for d in HaNS network-hans HTTP ; do cd $d ; halvm-cabal configure -f HaLVM && halvm-cabal build && halvm-cabal copy && halvm-cabal register ; cd .. ; done`
+
 **3.4. build and test working demo app in HaLVM tree**
+
+`PATH=/opt/HaLVM/bin:$PATH export PATH`
+
+`cd HaLVM/examples/Highlevel/Webserver/`
+
+`make`
