@@ -175,4 +175,25 @@ Now, build the libraries - the order matters, each is dependent on the previous:
 
 `cd HaLVM/examples/Highlevel/Webserver/`
 
+`halvm-cabal install blaze`
+
 `make`
+
+`make run`
+
+If you have a working network, including DHCP server, you should see something like this:
+
+>Parsing config from WebServer.
+
+>Found 1 NIC
+
+>  00:16:3e:14:f3:6c
+
+>Starting server on device 00:16:3e:14:f3:6c
+
+>Device 00:16:3e:14:f3:6c has IP 192.168.1.69
+
+Obviously, the actual IP address assigned will differ!  Open the IP address shown in a browser, and you should see some thing like this:
+
+
+
