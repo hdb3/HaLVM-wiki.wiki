@@ -6,20 +6,20 @@ Hopefully over time the value of this wiki will reduce to being merely a slightl
 HaLVM ([project home](https://galois.com/project/halvm/)) allows Haskell coders to build Xen virtual machines simply by writing basic Haskell, and provides a complete cabal build system which enables almost all of the hackage library to be imported directly.  The obvious missing elements in core HaLVM are (unsurprisingly) IO - e.g. network or file system.  And, most other OS specific services.  What it does provide is the full GHC runtime, including support for concurrency and GHCs green threads.
 ### HaLVM + HaNS
 So, you want to talk to your HaLVM VM?
-Well, it turns out that I lied (only a little) when I said HaLVM does not provide network capabilities.  Actually it does - as long as you are happy to read and write raw ethernet packets directly, write down to the MAC header level.
+Well, it turns out that I lied (only a little) when I said HaLVM does not provide network capabilities.  Actually it does - as long as you are happy to read and write raw ethernet packets directly, right down to the MAC header level.
 However, if you want to build e.g. the 'HighLevel' example WebServer app included in the HaLVM git repo, you're going to need to install and build some more code, and not all of it from Hackage!  The networking extra is called HaNS ([git repo](https://github.com/GaloisInc/HaNS)).  But, much more on this later.
 ### Prerequisites
 #### Stuff
 **PC** - You're going to need a PC which can run Xen (duh).  Almost any recent laptop will do - I use 4+ year vintage Acer and Lenovo, 2GB is fine unless you want to run full-fat VMs.  Then: 4GB.  There are some processor specific requirements for Xen, and on some machines BIOS switches which need to be flipped, however you can find all of this easily on Google, and just attempting to install Xen from your distro package manager will very quickly either work, or not.  Note: only PVM capability is needed, not HVM.  My Acer, for example, can't run HVM (so could not run Windows under Xen).
-Additionally, your PC is also going to be building a complete instance of GHC (and maybe Xen, too), so more speed is good.  Expect over an hour to buid GHC on machines like mine.
+Additionally, your PC is also going to be building a complete instance of GHC (and maybe Xen, too), so more speed is good.  Expect over an hour to build GHC on machines like mine.
 
-**OS** - (**_Distro!_**) - Galois state they use Fedora.  I've had success with both Fedora (20) and Ubuntu (14.4).  More on this later.  Note: as you are going to be running Xen, the assumption of some flavour of Linux, rather than Windows or Mac is a given.
-Also, as you're likely to be messing at a fairly deep level with the machine in terms of network setup and versions of compilers, etc., so it's probably best to dedicate a machine that you don't care about wiping.
+**OS** - (**_Distro!_**) - Galois state they use Fedora.  I've had success with both Fedora (20) and Ubuntu (14.4).  More on this later.  Note: as you are going to be running Xen, there is a presumption of some flavour of Linux, rather than Windows or Mac/OS-X.
+As you're likely to be messing at a fairly deep level with the machine in terms of network setup and versions of compilers, etc., it's probably best to dedicate a machine that you don't care about wiping.
 
 #### Knowledge and experience
-First, learn Haskell, and something about Cabal and the ghc package system.  To the point where you understand the output of 'cabal list --installed', ghc-pkg list, and where the packages are stored and how to wipe them clean and start again.  Your level of Haskell otherwise does not need to be too high!  Though it would be interesting to know why you would bother, if you aren't going to write some reasonably interesting things.
+First, learn Haskell, and something about Cabal and the ghc package system.  To the point where you understand the output of `cabal list --installed`, `ghc-pkg list`, where the packages are stored, and how to wipe them clean and start again.  Your level of Haskell otherwise does not need to be too high!  Though it would be interesting to know why you would bother, if you aren't going to write some reasonably interesting things.
 
-Second, learn enough about Xen that you can build a VM which can talk to the internet in your working environment.  This is non-trivial, especially in terms of networking, for those not already well versed in the art.  However, if you know how to configure bridges, enable IP packet forwarding, and set-up NAT with iptables then you will be fine.  Oh, and DHCP and DNS (dnsmasq, probably).  Oh, again, and disable/work-around/understand NetworkManager.
+Second, learn enough about Xen that you can build a VM which can talk to the internet in your working environment.  This is non-trivial, especially in terms of networking, for those not already well versed in the art.  However, if you know how to configure bridges, enable IP packet forwarding, and set-up NAT with iptables then you will be fine.  Oh, and how to configure DHCP and DNS (dnsmasq, probably).  And oh again, how to disable/work-around/understand NetworkManager.
 
 Third, the stuff about Linux networking, and networking in general, is really quite different to Xen.  So it's a third point, really.  (But, if you are happy with a Haskell VM that can only _write_ to the console (not even _read_), then don't worry about any of this networking stuff.)
 
@@ -28,7 +28,7 @@ _(dynamic list - current as of October 2014)_
 
 **parallel make (make -j)**
 Don't use it to build HaLVM.  It doesn't work, and produces incomprehensible error messages.
-Also, avoid re-running make, either at the top level or in HaLVM/halvm-ghc.  Again - bad things may happen, and it requires a deeper level of understanding than you need for the rest of this task to understand and fix/avoid them.  Once yo've got a clean build of HaLVM you probably won't want to build it again for weeks or months...
+Also, avoid re-running make, either at the top level or in HaLVM/halvm-ghc.  Again - bad things may happen, and it requires a deeper level of understanding than you need for the rest of this task to understand and fix/avoid them.  Once you've got a clean build of HaLVM you probably won't want to build it again for weeks or months... so take the time to get it to run clean.
 
 **ghc/cabal version NOT cabal version 1.20** - HalVM builds a complete new instance of ghc, from a fork by galois from haskell.org's git clone. Currently it builds based on ghc 7.8.3.  However, the _cabal tool_ used with the cross-compiler is still the one from the underlying, bootstrap, ghc tool-set.  The gotcha is that the latest versions of Cabal/cabal-install DO NOT WORK when used to build HaLVM libraries.  This means that you should
 1. be very sure which versions of cabal you have installed (use 1.16, not 1.18 or 1.20)
@@ -52,7 +52,7 @@ The file hans.cabal use an 'OS' flag to enable the correct dependencies, targets
 
 
 **Xen network device - TCP and UDP checksum offload**
-A correctly built VM may fail to work at network level, the apparent symptom is that the VM sees none of the packets destined for it.  This behaviour will always occur in the scenario where the network traffic is flowing over virtual links, e.g. from the VM to the host (dom0).  In the case of the example app the inital DHCP dialogue fails and the VM never gets an IP address.  However, if bridging is configured to a real physical network, with DHCP server and other endpoints on other machines the problem will not be seen (though direct commnication from the host will still never work).
+A correctly built VM may fail to work at network level, the apparent symptom is that the VM sees none of the packets destined for it.  This behaviour will consistently occur in cases where the network traffic is flowing over virtual links, e.g. from the VM to the host (dom0).  In the case of the example WebServer app the inital DHCP dialogue fails and the VM never gets an IP address.  However, if bridging is configured to a real physical network, with DHCP server and other endpoints on other machines the problem will not be seen (though direct commnication from the host will still not work).
 The only resolution at this time appears to be to disable receive checksums in the HaLVM network stack (in HaNS/src/Hans/Layer/Udp.hs, ~/Tcp/Handlers.hs.  Comment out the line like 'guard (validateUdpChecksum src (ip4DestAddr ip4) bs)', similar for TCP.  Or don't use this configuration, which is not practical if you want to carry your dev enviroonment around with you!
 
 **Enable Xen debug console**
