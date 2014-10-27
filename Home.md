@@ -73,22 +73,18 @@ Here is how to do both these things:
 
 The sample code in HaNS/example does not build for HaLVM.  It calls library functions which are not currently provided.  Since equivalent sample code elsewhere does work, the sample code in this directory should just be ignored (dhcp.hs, WebServer.hs,test.hs).
 
-**HaLVM - broken sample xen config files**
-
-Some of the simple examples need a little more memory to run than their config files allow.  Whether this is dependent on some aspect of the build or Xen I don't know, but the error messages when not enough memory is given are not obviously pointing to low memory as the problem. An example here is 'HaLVM/examples/Core/GetIdTest/GetIdTest.config', which specifies just 16M memory, but on my system requires
-
 ## Step-by-step instructions
 #### Summary
 1. prepare the build and VM host (Xen+ghc+ghc build tools (cabal-install, alex, happy, hscolour)
-2. build HaLVM core
-2.1 clone HalVM recursively
-2.2 top level make / make install
-2.3 verify working toolchain (build simple example app)
+1. build HaLVM core
+ 1. clone HalVM recursively
+ 1. top level make / make install
+ 1. verify working toolchain (build simple example app)
 3. build HaNS libraries
-3.1 git clone ...
-3.2 apply minor fixes
-3.3 cabal 'build/install' libraries
-3.4 build and test working demo app in HaLVM tree
+ 1. git clone ...
+ 2. apply minor fixes
+ 3. cabal 'build/install' libraries
+ 4. build and test working demo app in HaLVM tree
 
 #### 1. prepare the build and VM host
 **Haskell**
@@ -96,14 +92,22 @@ Some of the simple examples need a little more memory to run than their config f
 Choose your preferred method to install ghc, probably ghc 7.6.3 (but NOT ghc 7.8.3 with cabal 1.20)
 
 _Note: haskell.org 'requires' different versions of Cabal for different versions of compiler, and specifies Cabal 1.20 for ghc 7.8.x.  Hence, to avoid the later version of Cabal you should, to be safe, also avoid the later versions of ghc._
+
 The installation options are
+
 1. distro 'plain', e.g. [ yum install / apt-get ] install ghc alex happy
 2. distro 'haskell-platform', e.g. apt-get install haskell-platform
 3. haskell.org binary tar ball
 4. haskell.org source or haskell-platform source
 
-Of these (2) is simplest, and should bring all of the required utilities and libraries.  However, (3) is hardly more complex and provides a little more certainty.  However, the 1.16.1 cabal-install tarball needs it's 'bootstrap.sh' script tweaking, and on some distros (e.g. Fedora..., you have to manually symlink a library (libgmp.so.xxxx). ON the other hand, with option (2) you may need to update the version of alex/happy (e.g. in Fedora 20), so no route may be completely hands-free. ( (4) is horrible and provides no benefit I can see, especially as it needs a pre-existing ghc to bootstrap itself! )  _My choice: (3) (install from binaries)._
-Once installed, check with 'ghc --version' and 'cabal --version'.  Expect: ghc 7.8.3, cabal-install 1.16.02 (Cabal 1.16.0)
+Of these (2) is simplest, and should bring all of the required utilities and libraries.  However, (3) is hardly more complex and provides a little more certainty.  However, the 1.16.1 cabal-install tarball needs it's 'bootstrap.sh' script tweaking, and on some distros (e.g. Fedora..., you have to manually symlink a library (libgmp.so.xxxx). ON the other hand, with option (2) you may need to update the version of alex/happy (e.g. in Fedora 20), so no route may be completely hands-free. ( (4) is horrible and provides no benefit I can see, especially as it needs a pre-existing ghc to bootstrap itself! )
+
+_My choice: (3) (install from binaries)._
+
+Once installed, check with 'ghc --version' and 'cabal --version'.
+
+Expect: ghc 7.8.3, cabal-install 1.16.02 (Cabal 1.16.0)
+
 Tip:  if you install from binaries you can use ./configure --prefix to specify the location of the binaries, libraries, etc, which can simplify matters when you want to reinstall.  I use /opt/ghc here, and /opt/HaLVM for the HaLVM install.
 
 **Xen**
@@ -120,19 +124,33 @@ Ensure that you can start a VM using the 'xl' command line tools and basic confi
 **2.2 top level make / make install**
 
 install the required headers and libraries:
+
 `apt-get install -y libgmp10-dev zlib1g-dev git autoconf ncurses-dev libxen-dev libtool haskell-platform curl`
+
 `cabal update` (HaLVM build will try to do an install, and fail if cabal-setup is not already initialised)
+
 Do the build (take a stroll once the make phase has been running for a couple of minutes).
+
 `cd HaLVM && ./configure --enable-gmp --prefix /opt/HaLVM && make && make install`  Caution: _don't even think_ of setting make to parallel build mode (-j option). And, make sure you have got permissions on the target (e.g. /opt/HaLVM), for the install!)
+
+**2.3 verify working toolchain (build simple example app)**
 
 Verify build success - first just run `halvm-ghc --version` from the target /bin directory.
 Then, add the target /bin directory to your $PATH, and try to build one of the simple samples: 
 `PATH=/opt/HaLVM/bin:$PATH export PATH`
+
 `cd HaLVM/examples/Core/GetIdTest/`
+
 `make`
-With only a little luck you should now have a very simple Xen kernel - GetIdTest.  The Makefile here also knows how to run the kernel - just do a `make run`
 
+With only a little luck you should now have a very simple Xen kernel - GetIdTest.  The Makefile here also knows how to run the kernel - just do a `make run`.  If it fails on first run, give another try, especially if you see an error like 'failed to free memory for the domain' - sometimes the Xen hypervisor needs to work hard to take back some memory from the host (dom0).  Especially if it has just finished doing a big build  ;-) .
 
+**3. build HaNS libraries**
 
+**3.1. git clone ...**
 
-**2.3 verify working toolchain (build simple example app)**
+**3.2. apply minor fixes**
+
+**3.3. cabal 'build/install' libraries**
+
+**3.4. build and test working demo app in HaLVM tree**
