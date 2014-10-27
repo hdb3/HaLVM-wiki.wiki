@@ -194,6 +194,4 @@ If you have a working network, including DHCP server, you should see something l
 >Device 00:16:3e:14:f3:6c has IP 192.168.1.69
 
 Obviously, the actual IP address assigned will differ!  Open the IP address shown in a browser, and you should see some thing like this:
-
-
-
+![Hello Web World](https://pbs.twimg.com/media/B09YIOkIUAAzTsS.png)
