@@ -69,6 +69,14 @@ Here is how to do both these things:
 
 2. Enable the guest logging.  This is a 'command line parameter' for Xen, and it needs to go into the appropriate grub file.  The line is 'guest_loglvl=all'.  On Ubuntu, edit /etc/default/grub.d/xen.cfg to include the line 'GRUB_CMDLINE_XEN_DEFAULT="guest_loglvl=all"', and run update-grub2.  On Fedora I just edit the file /boot/grub2/grub.cfg and look for the lines 'multiboot /xen.gz placeholder   ${xen_rm_opts}'.  Make sure you catch all of them!  I'm sure there is a better way, but I've not looked...)
 
+**HaNS - Broken sample code**
+
+The sample code in HaNS/example does not build for HaLVM.  It calls library functions which are not currently provided.  Since equivalent sample code elsewhere does work, the sample code in this directory should just be ignored (dhcp.hs, WebServer.hs,test.hs).
+
+**HaLVM - broken sample xen config files**
+
+Some of the simple examples need a little more memory to run than their config files allow.  Whether this is dependent on some aspect of the build or Xen I don't know, but the error messages when not enough memory is given are not obviously pointing to low memory as the problem. An example here is 'HaLVM/examples/Core/GetIdTest/GetIdTest.config', which specifies just 16M memory, but on my system requires
+
 ## Step-by-step instructions
 #### Summary
 1. prepare the build and VM host (Xen+ghc+ghc build tools (cabal-install, alex, happy, hscolour)
@@ -99,7 +107,7 @@ Once installed, check with 'ghc --version' and 'cabal --version'.  Expect: ghc 7
 Tip:  if you install from binaries you can use ./configure --prefix to specify the location of the binaries, libraries, etc, which can simplify matters when you want to reinstall.  I use /opt/ghc here, and /opt/HaLVM for the HaLVM install.
 
 **Xen**
-To get started use the distro provided version. (Simply yum/apt-get install xen).  Fedora 20 gives you Xen 4.3, Ubuntu 14.4 gives you Xen 4.4.  They both work for this purpose.  Boot into the Xen hypervisor and run 'xl info' to check that Xen really is running and the xl toolchain available.  Only consider installing xen from source if you need to get the guest console logging working.
+To get started use the distro provided version. (Simply yum install xen/apt-get install xen-system-amd64).  Fedora 20 gives you Xen 4.3, Ubuntu 14.4 gives you Xen 4.4.  They both work for this purpose.  Boot into the Xen hypervisor and run 'xl info' to check that Xen really is running and the xl toolchain available.  Only consider installing xen from source if you need to get the guest console logging working.
 
 **Baseline Xen guest configuration**
 Ensure that you can start a VM using the 'xl' command line tools and basic configuration file format, and that the guest VM achieves network connectivity to at least the host machine, but ideally also to other servers and/or the internet.  Since the HaLVM example apps use DHCP to acquire network addresses, it would be sensible to setup a DHCP server and verify that your test VM (Linux or Windows) can successfully acquire an IP address.  Familiarise yourself with the basic 'xl' commands: info, dmesg, list, create, destroy with the test VM, and ideally also with packet tracing utilities on the chosen network interfaces (e.g. 'tshark -i xenbr0'.  Also, notice the transient interfaces which are created while the guest VM is running ('ifconfig vif-?.?').
@@ -112,9 +120,19 @@ Ensure that you can start a VM using the 'xl' command line tools and basic confi
 **2.2 top level make / make install**
 
 install the required headers and libraries:
+`apt-get install -y libgmp10-dev zlib1g-dev git autoconf ncurses-dev libxen-dev libtool haskell-platform curl`
+`cabal update` (HaLVM build will try to do an install, and fail if cabal-setup is not already initialised)
+Do the build (take a stroll once the make phase has been running for a couple of minutes).
+`cd HaLVM && ./configure --enable-gmp --prefix /opt/HaLVM && make && make install`  Caution: _don't even think_ of setting make to parallel build mode (-j option). And, make sure you have got permissions on the target (e.g. /opt/HaLVM), for the install!)
 
-`cd HaLVM && ./configure --enable-gmp --prefix /opt/HaLVM && make && make install`
+Verify build success - first just run `halvm-ghc --version` from the target /bin directory.
+Then, add the target /bin directory to your $PATH, and try to build one of the simple samples: 
+`PATH=/opt/HaLVM/bin:$PATH export PATH`
+`cd HaLVM/examples/Core/GetIdTest/`
+`make`
+With only a little luck you should now have a very simple Xen kernel - GetIdTest.  The Makefile here also knows how to run the kernel - just do a `make run`
 
-(But make sure you have got permissions on /opt/HaLVM fro the install!)
+
+
 
 **2.3 verify working toolchain (build simple example app)**
