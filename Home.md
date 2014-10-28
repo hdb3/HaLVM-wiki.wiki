@@ -131,7 +131,7 @@ install the required headers and libraries:
 
 Do the build (take a stroll once the make phase has been running for a couple of minutes).
 
-`cd HaLVM && ./configure --enable-gmp --prefix /opt/HaLVM && make && make install`  Caution: _don't even think_ of setting make to parallel build mode (-j option). And, make sure you have got permissions on the target (e.g. /opt/HaLVM), for the install!)
+`cd HaLVM && autoconf && ./configure --enable-gmp --prefix /opt/HaLVM && make && make install`  Caution: _don't even think_ of setting make to parallel build mode (-j option). And, make sure you have got permissions on the target (e.g. /opt/HaLVM), for the install!)
 
 **2.3 verify working toolchain (build simple example app)**
 
