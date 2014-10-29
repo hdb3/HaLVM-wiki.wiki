@@ -163,7 +163,7 @@ With only a little luck you should now have a very simple Xen kernel - GetIdTest
 
 `PATH=/opt/HaLVM/bin:$PATH export PATH`
 
-`halvm-cabal install cereal fingertree monadLib random mtl parsec network-uri` Or, just run the cabal configure step below, which will tell you when these libraries are needed...
+`halvm-cabal update && halvm-cabal install cereal fingertree monadLib random mtl parsec network-uri` Or, just run the cabal configure step below, which will tell you when these libraries are needed...
 
 Now, build the libraries - the order matters, each is dependent on the previous:
 
