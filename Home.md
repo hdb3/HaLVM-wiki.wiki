@@ -30,11 +30,13 @@ _(dynamic list - current as of October 2014)_
 Don't use it to build HaLVM.  It doesn't work, and produces incomprehensible error messages.
 Also, avoid re-running make, either at the top level or in HaLVM/halvm-ghc.  Again - bad things may happen, and it requires a deeper level of understanding than you need for the rest of this task to understand and fix/avoid them.  Once you've got a clean build of HaLVM you probably won't want to build it again for weeks or months... so take the time to get it to run clean.
 
-**ghc/cabal version NOT cabal version 1.20** - HalVM builds a complete new instance of ghc, from a fork by galois from haskell.org's git clone. Currently it builds based on ghc 7.8.3.  However, the _cabal tool_ used with the cross-compiler is still the one from the underlying, bootstrap, ghc tool-set.  The gotcha is that the latest versions of Cabal/cabal-install DO NOT WORK when used to build HaLVM libraries.  This means that you should
-1. be very sure which versions of cabal you have installed (use 1.16, not 1.18 or 1.20)
-2. be carefull NOT to update Cabal/cabal-install
-In practice, haskell platform or a direct install from haskell.org (of 7.6.3) should work.  Your distro package MAY also work, but note that e.g. Fedora 20 installs verions of alex/happy which are too old.  Either rebuild them using cabal-install, or simply ignore Fedora RPMs and use the haskell.org binaries.
+**ghc/cabal versions: cabal version 1.20 REQUIRED** - whilst HalVM builds a complete new instance of ghc, but it uses the _cabal tool_ from the underlying, bootstrap, ghc tool-set. Unfortunately many current haskell install sources package older versions of Cabal.  This means that you should
 
+1. be very sure which versions of cabal you have installed (use 1.20, not 1.16.  1.18 not verified)
+2. if finding problems using halvm-cabal be sure to check which version is in use
+
+If old version of cabal is present (check using cabal --version), it is likely safe to update using `cabal install cabal-install`, however depending on your $PATH environment the new cabal binary may not be invoked when running 'cabal' on the command line.  This would then mean that the halvm-cabal script build by HaLVM installer would reference the wrong, older, cabal binary. Either install the binary in the system bin directory, or ensure that your $PATH is set correctly before doing the HaLVM install.
+Nice-to-know: cabal 1.20 is mandated because earlier versions of cabal don't support an OS option in the cabal setup files.  However, cabal 1.20 requires '-j 1' option for cabal install, which earlier versions did not. 
 
 **Additional HaNS library components**  The link provided above to HaNS on github is NOT sufficient to build a complete network stack for the WebServer example (though it IS enough to get the TCP and DHCP functions up).  You also need two other libraries - the full set is at:
 * http://github.com/GaloisInc/HaNS
@@ -43,12 +45,11 @@ In practice, haskell platform or a direct install from haskell.org (of 7.6.3) sh
 
 
 **HaNS - halvm install process**
-The HaLVM version of cabal utility is halvm-cabal.  It behaves just like 'cabal', in fact it is a shell-script wrapper around cabal.  The gotcha is that you cannot do 'halvm-cabal install' to build the HaNS libraries.  The reason for this is that 'cabal install' tries to build all executables, as well as libraries, and HaNS comes with some sample apps which cannot be build for the HaLVM (because they use Linix specific libraries).  The simple fix is to use the sequence 'cabal configure'/'cabal build'/'cabal copy'/'cabal register', and **NOTE** any cabal flags e.g. -fHaLVM need to go on the 'cabal configure' step.
+You cannot use the command `halvm-cabal install` to build the HaNS libraries.  Instead, use the sequence `halvm-cabal configure` `halvm-cabal build` `halvm-cabal copy` `halvm-cabal register`.
+**NOTE** cabal flags, if any, should be given on the 'halvm-cabal configure' step.
 
-
-**HaNS cabal issues**
-This one is quite minor, but still needs to be done for build to work.
-The file hans.cabal use an 'OS' flag to enable the correct dependencies, targets, etc.  However, this flag does not work, so the cabal file needs editing to use a flag ('-fHalVM') instead.
+Explanation: 'cabal install' tries to build all executables named in the .cabal file, as well as libraries, but HaNS comes with some sample apps which cannot be built for the HaLVM target (because they use Linix specific libraries).
+'Nice-to-know': halvm-cabal is the HaLVM version of the cabal utility - it behaves just like 'cabal', in fact it is a shell-script wrapper around cabal.
 
 
 **Xen network device - TCP and UDP checksum offload**
@@ -89,24 +90,25 @@ The sample code in HaNS/example does not build for HaLVM.  It calls library func
 #### 1. prepare the build and VM host
 **Haskell**
 
-Choose your preferred method to install ghc, probably ghc 7.6.3 (but NOT ghc 7.8.3 with cabal 1.20)
+Choose your preferred method to install ghc, either of 7.6.3 and 7.8.3 are known to work
 
-_Note: haskell.org 'requires' different versions of Cabal for different versions of compiler, and specifies Cabal 1.20 for ghc 7.8.x.  Hence, to avoid the later version of Cabal you should, to be safe, also avoid the later versions of ghc._
+_Note: GHC 7.6.3 is typically packaged with Cabal 1.16 - Update Cabal/cabal-setup if required BEFORE proceeding to build HaLVM_
 
 The installation options are
 
 1. distro 'plain', e.g. [ yum install / apt-get ] install ghc alex happy
 2. distro 'haskell-platform', e.g. apt-get install haskell-platform
-3. haskell.org binary tar ball
+3. haskell.org binary tar ball (choose GHC 7.8.3 and cabal-setup 1.20)
 4. haskell.org source or haskell-platform source
 
-Of these (2) is simplest, and should bring all of the required utilities and libraries.  However, (3) is hardly more complex and provides a little more certainty.  However, the 1.16.1 cabal-install tarball needs it's 'bootstrap.sh' script tweaking, and on some distros (e.g. Fedora..., you have to manually symlink a library (libgmp.so.xxxx). ON the other hand, with option (2) you may need to update the version of alex/happy (e.g. in Fedora 20), so no route may be completely hands-free. ( (4) is horrible and provides no benefit I can see, especially as it needs a pre-existing ghc to bootstrap itself! )
+Of these (2) is simplest, and should bring all of the required utilities and libraries.  However, (3) is hardly more complex and may provide a little more certainty/consistency, though on some distros (e.g. Fedora..., you may have to manually symlink a library (libgmp.so.xxxx).
+However, using option (2) you may need to update the version of alex/happy (e.g. in Fedora 20), so no route may be completely hands-free. ( (4) is horrible and provides no benefit I can see, especially as it needs a pre-existing ghc to bootstrap itself! )
 
 _My choice: (3) (install from binaries)._
 
 Once installed, check with 'ghc --version' and 'cabal --version'.
 
-Expect: ghc 7.8.3, cabal-install 1.16.02 (Cabal 1.16.0)
+Expect: ghc 7.[6|8].3, cabal-install 1.20.0.3 (Cabal 1.20.0.2) [October 2014]
 
 Tip:  if you install from binaries you can use ./configure --prefix to specify the location of the binaries, libraries, etc, which can simplify matters when you want to reinstall.  I use /opt/ghc here, and /opt/HaLVM for the HaLVM install.
 
@@ -123,9 +125,9 @@ Ensure that you can start a VM using the 'xl' command line tools and basic confi
 
 **2.2 top level make / make install**
 
-install the required headers and libraries:
+install the required headers tools and libraries:
 
-`apt-get install -y libgmp10-dev zlib1g-dev git autoconf ncurses-dev libxen-dev libtool haskell-platform curl`
+`apt-get install -y libgmp10-dev zlib1g-dev autoconf ncurses-dev libxen-dev libtool curl`
 
 `cabal update` (HaLVM build will try to do an install, and fail if cabal-setup is not already initialised)
 
@@ -163,9 +165,9 @@ With only a little luck you should now have a very simple Xen kernel - GetIdTest
 
 `PATH=/opt/HaLVM/bin:$PATH export PATH`
 
-`halvm-cabal update && halvm-cabal install cereal fingertree monadLib random mtl parsec network-uri` Or, just run the cabal configure step below, which will tell you when these libraries are needed...
+`halvm-cabal update && halvm-cabal install -j1 cereal fingertree monadLib random mtl parsec network-uri` Or, just run the cabal configure step below, which will tell you when these libraries are needed...
 
-Now, build the libraries - the order matters, each is dependent on the previous:
+Now, build the libraries - (order matters, each is dependent on the previous):
 
 `for d in HaNS network-hans HTTP ; do cd $d ; halvm-cabal configure -f HaLVM && halvm-cabal build && halvm-cabal copy && halvm-cabal register ; cd .. ; done`
 
