@@ -1,0 +1,1 @@
+Since the fix to build using Cabal 1.20 was discovered, there are NO patches required to build and run any of the HaNS or HaLVM sample code.  Still worth checking the 'gotchas' [list](https://github.com/hdb3/HaLVM-wiki/wiki#gotchas) though.
