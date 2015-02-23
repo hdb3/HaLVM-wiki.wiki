@@ -177,7 +177,7 @@ Now, build the libraries - (order matters, each is dependent on the previous):
 
 `cd HaLVM/examples/Highlevel/Webserver/`
 
-`halvm-cabal install blaze`
+`halvm-cabal install blaze-html`
 
 `make`
 
